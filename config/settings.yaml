@@ -1,0 +1,90 @@
+# SafeZone Industrial v0.2 - Configuration File
+# All polygon coordinates are normalized (0.0 to 1.0) relative to frame width/height,
+# making calibration resolution-independent across cameras and test videos.
+
+camera:
+  # Integer index for hardware camera (e.g., 0) or string path/URL (e.g., "demo.mp4" or "rtsp://...")
+  source: 0
+  width: 1280
+  height: 720
+  loop_video: true          # Automatically rewind pre-recorded video files to keep watchdog alive
+  framerate_sync: true      # Maintain original video FPS pacing in demo mode
+  display_window: true      # Set false for headless Edge Devices / servers
+
+detection:
+  # Supported backends: "yolo_pose", "mediapipe", "mock"
+  backend: "yolo_pose"
+  # Tracking policy:
+  #   "ankles_with_fallback" - Floor projection via ankles with automatic fallback to knees/hips/bbox bottom
+  #   "full_body"            - Evaluates wrists, elbows, shoulders, hips, knees, and ankles (catches arm reach)
+  #   "ankles_only"          - Strict ankle-only floor projection
+  tracking_mode: "ankles_with_fallback"
+  max_persons: 5
+  min_person_confidence: 0.40
+  min_keypoint_confidence: 0.35
+
+  yolo:
+    model_path: "yolo11n-pose.pt"
+    device: "auto"          # "auto", "cpu", "cuda:0"
+    imgsz: 640
+
+  mediapipe:
+    # Download pose_landmarker_lite.task or pose_landmarker_full.task from Google MediaPipe Models
+    model_path: "models/pose_landmarker_lite.task"
+
+safety:
+  off_delay_seconds: 2.0        # Logical safety inertia after last danger zone intrusion
+  watchdog_timeout_seconds: 1.5 # Max allowed heartbeat freeze before PLC triggers E-Stop
+  reset_inertia_on_video_loop: false
+
+integrity:
+  # Anti-occlusion and optical integrity monitoring
+  min_laplacian_variance: 45.0  # Below this threshold indicates blur / covered lens / heavy dirt
+  min_brightness: 20.0          # Mean grayscale intensity (0-255); detects pitch-black occlusion
+  max_brightness: 240.0         # Detects blinding glare / sensor washout
+  frozen_frame_diff_threshold: 0.5  # Mean pixel diff below this counts as identical frame
+  max_frozen_frames: 15         # Consecutive identical frames before triggering FROZEN_FRAME fault
+
+opcua:
+  # When true, launches an embedded mock OPC UA PLC server locally for demo/testing without hardware PLC
+  use_mock_server: true
+  endpoint: "opc.tcp://127.0.0.1:4840/safezone/server/"
+  namespace_uri: "urn:safezone:industrial:plc"
+  timeout_seconds: 2.0
+  reconnect_interval_seconds: 2.0
+
+  # Security settings (for production Siemens S7-1200/S7-1500 OPC UA servers)
+  # Supported policies: "None", "Basic256Sha256_Sign", "Basic256Sha256_SignAndEncrypt"
+  security_policy: "None"
+  certificate_path: ""
+  private_key_path: ""
+  username: ""
+  password: ""
+
+  # Node IDs mapped on the OPC UA server (override with TIA Portal ns=3;s=... strings in production)
+  nodes:
+    system_ok: "ns=2;s=SafeZone.SystemOk"
+    danger_intrusion: "ns=2;s=SafeZone.DangerIntrusion"
+    warning_intrusion: "ns=2;s=SafeZone.WarningIntrusion"
+    camera_fault: "ns=2;s=SafeZone.CameraFault"
+    heartbeat: "ns=2;s=SafeZone.Heartbeat"
+    persons_detected: "ns=2;s=SafeZone.PersonsDetected"
+    active_fault_code: "ns=2;s=SafeZone.ActiveFaultCode"
+    last_cycle_ms: "ns=2;s=SafeZone.LastCycleMs"
+
+# Multi-zone ROI definitions (arbitrary N >= 3 normalized [x, y] vertices)
+zones:
+  - name: "robot_cell_warning"
+    level: "warning"
+    points:
+      - [0.15, 0.25]
+      - [0.85, 0.25]
+      - [0.90, 0.90]
+      - [0.10, 0.90]
+  - name: "robot_cell_danger"
+    level: "danger"
+    points:
+      - [0.28, 0.38]
+      - [0.72, 0.38]
+      - [0.76, 0.82]
+      - [0.24, 0.82]

@@ -1,0 +1,13 @@
+# Core runtime dependencies
+opencv-python>=4.9.0
+numpy>=1.26.0
+PyYAML>=6.0.1
+asyncua>=1.1.5
+
+# Pluggable Pose Detection backends (install at least one; both supported via settings.yaml)
+ultralytics>=8.3.0
+mediapipe>=0.10.14
+
+# Development & testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0

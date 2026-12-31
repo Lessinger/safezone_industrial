@@ -1,0 +1,11 @@
+[project]
+name = "safezone-industrial"
+version = "0.2.0"
+description = "Machine Vision industrial safety monitoring prototype integrated with PLCs over OPC UA."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
